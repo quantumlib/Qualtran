@@ -39,6 +39,8 @@ class _UInt(BitEncoding[int]):
 
     def to_bits(self, x: int) -> List[int]:
         self.assert_valid_val(x)
+        if self.bitsize == 0:
+            return []
         return [int(x) for x in f'{int(x):0{self.bitsize}b}']
 
     def to_bits_array(self, x_array: NDArray[np.integer]) -> NDArray[np.uint8]:
@@ -61,6 +63,10 @@ class _UInt(BitEncoding[int]):
         return (x & mask).astype(bool).astype(np.uint8).T
 
     def from_bits(self, bits: Sequence[int]) -> int:
+        if self.bitsize == 0:
+            if len(bits) != 0:
+                raise ValueError(f"Expected 0 bits for {self.bitsize=}, got {len(bits)}")
+            return 0
         return int("".join(str(x) for x in bits), 2)
 
     def from_bits_array(self, bits_array: NDArray[np.uint8]) -> NDArray[np.uint64]:
