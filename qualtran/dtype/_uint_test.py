@@ -91,3 +91,12 @@ def test_iter_bits():
     assert QUInt(2).to_bits(1) == [0, 1]
     assert QUInt(2).to_bits(2) == [1, 0]
     assert QUInt(2).to_bits(3) == [1, 1]
+
+
+def test_zero_bitsize_uint():
+    quint0 = QUInt(0)
+    assert quint0.to_bits(0) == []
+    assert quint0.from_bits([]) == 0
+    with pytest.raises(ValueError):
+        quint0.from_bits([0])
+    assert_to_and_from_bits_array_consistent(quint0, [0])

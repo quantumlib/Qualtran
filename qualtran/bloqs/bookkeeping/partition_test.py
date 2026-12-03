@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 from attrs import frozen
 
-from qualtran import Bloq, BloqBuilder, QAny, QGF, Register, Signature, Soquet, SoquetT
+from qualtran import Bloq, BloqBuilder, BQUInt, QAny, QGF, Register, Signature, Soquet, SoquetT
 from qualtran._infra.gate_with_registers import get_named_qubits
 from qualtran.bloqs.basic_gates import CNOT
 from qualtran.bloqs.bookkeeping import Partition
@@ -128,6 +128,14 @@ def test_partition_call_classically_gf():
         xx, yy = partition.call_classically(x=x)
         assert isinstance(xx, dtypes[0].gf_type) and isinstance(yy, dtypes[1].gf_type)
         assert (x,) == unpartition.call_classically(xx=xx, yy=yy)
+
+
+def test_partition_call_classically_zero_bit_bquint():
+    regs = (Register('l', BQUInt(3, 8)), Register('k', BQUInt(0, 1)))
+    partition = Partition(n=3, regs=regs)
+    unpartition = partition.adjoint()
+    assert partition.call_classically(x=1) == (1, 0)
+    assert unpartition.call_classically(l=1, k=0) == (1,)
 
 
 def test_split2(bloq_autotester):

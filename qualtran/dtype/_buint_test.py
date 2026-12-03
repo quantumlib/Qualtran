@@ -12,6 +12,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
+import numpy as np
 import pytest
 import sympy
 
@@ -45,3 +46,11 @@ def test_bounded_quint_to_and_from_bits():
         BQUInt(4, 12).to_bits(13)
 
     assert_to_and_from_bits_array_consistent(bquint4, range(0, 12))
+
+
+def test_zero_bitsize_bquint():
+    bquint0 = BQUInt(0, 1)
+    assert bquint0.to_bits(0) == []
+    assert bquint0.from_bits([]) == 0
+    assert bquint0.to_bits_array(np.array([0])).shape == (1, 0)
+    assert_to_and_from_bits_array_consistent(bquint0, [0])

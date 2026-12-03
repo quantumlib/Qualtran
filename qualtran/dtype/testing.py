@@ -36,7 +36,7 @@ def assert_to_and_from_bits_array_consistent(qdtype: QDType, values: Union[Seque
     bits_array = qdtype.to_bits_array(values)
 
     # individual values
-    for val, bits in zip(values.reshape(-1), bits_array.reshape(-1, qdtype.num_qubits)):
+    for val, bits in zip(values.reshape(-1), bits_array.reshape(values.size, qdtype.num_qubits)):
         assert np.all(bits == qdtype.to_bits(val))
 
     # round trip
