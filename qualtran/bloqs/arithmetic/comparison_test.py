@@ -305,9 +305,17 @@ def test_greater_than_constant():
     qlt_testing.assert_wire_symbols_match_expected(
         GreaterThanConstant(bitsize, 17), ['In(x)', '⨁(x > 17)']
     )
-    assert t_complexity(GreaterThanConstant(bitsize, 17)) == t_complexity(
-        LessThanConstant(bitsize, 17)
+    assert t_complexity(GreaterThanConstant(bitsize, 17)) == (
+        t_complexity(LessThanConstant(bitsize, 18)) + TComplexity(clifford=1)
     )
+    assert t_complexity(GreaterThanConstant(bitsize, -1)) == TComplexity(clifford=1)
+
+
+@pytest.mark.parametrize('val', [-1, 17, 31])
+def test_greater_than_constant_classical_action(val):
+    bitsize = 5
+    bloq = GreaterThanConstant(bitsize=bitsize, val=val)
+    qlt_testing.assert_consistent_classical_action(bloq, x=(5, 17, 18, 31), target=range(2))
 
 
 @pytest.mark.parametrize('dtype', [QBit(), QUInt(2), QInt(3), QMontgomeryUInt(4), QUInt(5)])

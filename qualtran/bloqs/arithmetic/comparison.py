@@ -905,10 +905,10 @@ class LinearDepthGreaterThan(Bloq):
 
 @frozen
 class GreaterThanConstant(Bloq):
-    r"""Implements $U_a|x\rangle = U_a|x\rangle|z\rangle = |x\rangle |z \land (x > a)\rangle$
+    r"""Implements $U_a|x\rangle|z\rangle = |x\rangle |z \oplus (x > a)\rangle$
 
     The bloq_counts and t_complexity are derived from equivalent qualtran gates
-    assuming a clean decomposition which should yield identical costs.
+    which should yield identical costs.
 
     See: https://github.com/quantumlib/Qualtran/pull/381 and
     https://qualtran.readthedocs.io/en/latest/bloqs/comparison_gates.html
@@ -939,8 +939,21 @@ class GreaterThanConstant(Bloq):
             return TextBox(f"⨁(x > {self.val})")
         raise ValueError(f'Unknown register symbol {reg.name}')
 
+    def on_classical_vals(self, *, x: int, target: int) -> Dict[str, 'ClassicalValT']:
+        return {'x': x, 'target': target ^ (x > self.val)}
+
+    def build_composite_bloq(
+        self, bb: 'BloqBuilder', x: 'Soquet', target: 'Soquet'
+    ) -> Dict[str, 'SoquetT']:
+        if self.val >= 0:
+            x, target = bb.add(LessThanConstant(self.bitsize, self.val + 1), x=x, target=target)
+        target = bb.add(XGate(), q=target)
+        return {'x': x, 'target': target}
+
     def build_call_graph(self, ssa: 'SympySymbolAllocator') -> 'BloqCountDictT':
-        return {LessThanConstant(self.bitsize, less_than_val=self.val): 1}
+        if self.val < 0:
+            return {XGate(): 1}
+        return {LessThanConstant(self.bitsize, less_than_val=self.val + 1): 1, XGate(): 1}
 
 
 @bloq_example
