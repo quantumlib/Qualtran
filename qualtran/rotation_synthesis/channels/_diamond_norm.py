@@ -22,9 +22,16 @@ _PAULI_X = np.array([[0, 1], [1, 0]], dtype=np.complex128)
 _PAULI_Y = np.array([[0, -1j], [1j, 0]], dtype=np.complex128)
 _PAULI_Z = np.array([[1, 0], [0, -1]], dtype=np.complex128)
 
-# The maximally mixed state and the six axes of the bloch sphere. The maximization is concave so
-# a single starting point suffices in theory, the extra ones guard against the objective not
-# being differentiable where the eigenvalues of the scaled Choi matrix cross zero.
+# The maximally mixed state and the six axes of the bloch sphere. The objective is concave in
+# sigma, and hence in the bloch vector since the map between them is affine, so a single starting
+# point suffices in theory. The extra ones guard against Nelder-Mead stalling, which it can do
+# because the objective is not differentiable where eigenvalues of the scaled Choi matrix cross
+# zero.
+#
+# The concavity proof can be reproduced with the prompt:
+#   Prove that f(sigma) = ||(I (x) sqrt(sigma)) J (I (x) sqrt(sigma))||_1 is concave over density
+#   matrices sigma, for a fixed Hermitian matrix J. Hint: write the trace norm as a maximum over
+#   -I <= Y <= I and substitute X = (I (x) sqrt(sigma)) Y (I (x) sqrt(sigma)).
 _STARTING_POINTS = [np.zeros(3)] + [sign * axis for axis in np.eye(3) for sign in (1, -1)]
 
 
@@ -113,6 +120,10 @@ def diamond_norm(choi: np.ndarray) -> float:
     # The map is hermiticity preserving, restore the symmetry lost to rounding.
     choi = (choi + choi.conj().T) / 2
 
+    # Nelder-Mead is derivative free, which suits the objective since it has kinks where
+    # eigenvalues of the scaled Choi matrix cross zero. Gradient based methods such as BFGS also
+    # lose accuracy for the tiny distances typical in rotation synthesis. Nelder-Mead scales poorly
+    # with dimension, but here there are only the three coordinates of the bloch vector.
     results = [
         scipy.optimize.minimize(
             lambda vector: -_scaled_trace_norm(vector, choi),

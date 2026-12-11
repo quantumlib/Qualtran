@@ -153,3 +153,12 @@ def test_mixed_diagonal_protocol_matches_analytical_distance():
     expected = float(channel.diamond_norm_distance_to_rz(theta, config))
     distance = ch.diamond_norm_distance(channel.kraus(config), [_rz(theta)])
     np.testing.assert_allclose(distance, expected, rtol=1e-3)
+
+
+def test_projective_channel_kraus_rejects_twirled_rotation():
+    channel = ch.ProjectiveChannel(
+        ch.UnitaryChannel.from_sequence(["H", "Tz", "H"], twirl=True),
+        ch.UnitaryChannel.from_sequence(["Tz"]),
+    )
+    with pytest.raises(ValueError, match="twirl"):
+        channel.kraus(rs.NumpyConfig)

@@ -310,7 +310,12 @@ class ProjectiveChannel(Channel):
 
         Returns:
             A sequence of Kraus operators.
+
+        Raises:
+            ValueError: If the rotation is twirled.
         """
+        if self.rotation.twirl:
+            raise ValueError("kraus is not supported when the rotation has twirl=True")
         v = self.rotation.to_matrix().numpy(config)
         success = np.diag(np.diag(v))
         # Y @ antidiag(V), which is diagonal.
