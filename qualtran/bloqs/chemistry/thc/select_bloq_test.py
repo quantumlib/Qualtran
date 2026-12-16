@@ -24,6 +24,8 @@ from qualtran.bloqs.chemistry.thc.select_bloq import (
     SelectTHC,
     THCRotations,
 )
+from qualtran.bloqs.data_loading.qroam_clean import get_optimal_log_block_size_clean_ancilla
+from qualtran.resource_counting import get_cost_value, QECGatesCost
 from qualtran.resource_counting.classify_bloqs import classify_t_count_by_bloq_type
 
 
@@ -70,7 +72,14 @@ def test_leaf_tensor_to_givens_rotations():
 
 @pytest.mark.parametrize(
     "num_mu, num_spatial, num_bits_theta, kr1, kr2",
-    ((2, 4, 12, 1, 1), (4, 8, 15, 2, 2), (8, 16, 15, 2, 2)),
+    (
+        (2, 4, 12, 1, 1),
+        (4, 8, 15, 2, 2),
+        (8, 16, 15, 2, 2),
+        (8, 16, 15, 4, 2),
+        (8, 16, 15, None, None),
+        (8, 16, 15, None, 8),
+    ),
 )
 def test_thc_select_cost(num_mu, num_spatial, num_bits_theta, kr1, kr2):
     num_spin_orb = num_spatial * 2
@@ -94,16 +103,26 @@ def test_thc_select_cost(num_mu, num_spatial, num_bits_theta, kr1, kr2):
     binned_counts_toffoli = {k: v / 4 for k, v in binned_counts_t.items()}
     tot_counts_toffoli = sum(binned_counts_toffoli.values())
 
+    # First table pads to 2**num_mu.bit_length() before one-body rows (nu_eq_mp1 is the MSB).
+    num_rows_mu = num_mu + num_spatial
+    num_rows_mu_padded = 2 ** num_mu.bit_length() + num_spatial
+    if kr1 is None:
+        kr1 = 2 ** get_optimal_log_block_size_clean_ancilla(num_rows_mu_padded, 0, adjoint=True)
+    if kr2 is None:
+        kr2 = 2 ** get_optimal_log_block_size_clean_ancilla(num_mu, 0, adjoint=True)
+
     # Toffoli cost according to the formula in the paper
     paper_cost_toffoli = num_spin_orb  # swaps controlled on spin (doubled for mu/nu)
-    paper_cost_toffoli += np.ceil((num_mu + num_spatial) / kr1) - 2  # QROM load mu
-    paper_cost_toffoli += np.ceil(num_mu / kr2) - 2  # QROM load nu
+    paper_cost_toffoli += num_rows_mu - 2  # QROM load mu (block size 1)
+    paper_cost_toffoli += num_mu - 2  # QROM load nu (block size 1)
     paper_cost_toffoli += 2 * num_spin_orb * (num_bits_theta - 2)  # rotations (doubled for mu/nu)
     paper_cost_toffoli += (
         2 * num_spin_orb * (num_bits_theta - 2)
     )  # invert rotations (doubled for mu/nu)
-    paper_cost_toffoli += np.ceil(1.0 * (num_mu + num_spatial) / kr1) + kr1  # QROM erase mu
-    paper_cost_toffoli += np.ceil(1.0 * num_mu / kr2) + kr2  # QROM erase nu
+    # QROM erase mu (Eq. 34): the two-body and one-body rows are rounded up to blocks separately
+    erase_mu_paper = np.ceil(num_mu / kr1) + np.ceil(num_spatial / kr1) + kr1
+    erase_nu_paper = np.ceil(num_mu / kr2) + kr2  # QROM erase nu
+    paper_cost_toffoli += erase_mu_paper + erase_nu_paper
     paper_cost_toffoli += num_spin_orb  # swaps controlled by ancilla (doubled for mu/nu)
     paper_cost_toffoli += 2  # extra gates (CSwap on plus_a, plus_b and controlled Z)
 
@@ -115,25 +134,16 @@ def test_thc_select_cost(num_mu, num_spatial, num_bits_theta, kr1, kr2):
     rotation_incorrect = 4 * num_spin_orb * (num_bits_theta - 2)
     cost_correction += rotation_correct - rotation_incorrect
 
-    # correction - QROAM load costs are slightly different according to docstrings
-    b = (num_spatial - 1) * num_bits_theta
-    load_mu_term_correct = (kr1 - 1) * b
-    load_nu_term_correct = (kr2 - 1) * b
-    cost_correction += load_mu_term_correct + load_nu_term_correct
+    # correction - QROAM erase costs 4 less than the paper (floored at 0) and also erases the
+    # empty padding blocks. This is hardcoded into the QROAM bloq so I am noting it here.
+    erase_mu = np.ceil(num_rows_mu_padded / kr1) + kr1
+    cost_correction += max(0, erase_mu - 4) - erase_mu_paper
+    cost_correction += max(0, erase_nu_paper - 4) - erase_nu_paper
 
-    # correction - QROAM erase always uses the optimal batch size
-    k1 = int(np.round(0.5 * np.log2(num_mu + num_spatial)))
-    k2 = int(np.round(0.5 * np.log2(num_mu)))
-    kr1_optimal = 2**k1
-    kr2_optimal = 2**k2
-    erase_mu_incorrect = np.ceil(1.0 * (num_mu + num_spatial) / kr1) + kr1
-    erase_nu_incorrect = np.ceil(1.0 * num_mu / kr2) + kr2
-    erase_mu_correct = max(0, np.ceil((num_mu + num_spatial) / kr1_optimal) + (kr1_optimal - 4))
-    erase_nu_correct = max(0, np.ceil(num_mu / kr2_optimal) + (kr2_optimal - 4))
-    cost_correction += erase_mu_correct - erase_mu_incorrect
-    cost_correction += erase_nu_correct - erase_nu_incorrect
+    # correction - QROM skips unused mu rows in power-of-two blocks (1 Toffoli per set bit)
+    cost_correction += (2 ** num_mu.bit_length() - num_mu).bit_count()
 
-    # correction - CSwap between mu and nu
+    # correction - CSwap between mu and nu that is optimized out in the paper.
     cost_correction += num_mu.bit_length()
 
     corrected_paper_cost_toffoli = paper_cost_toffoli + cost_correction
@@ -155,3 +165,7 @@ def test_thc_rotations_from_hamiltonian_coeffs():
     assert hash(bloq) == hash(bloq)
     qlt_testing.assert_valid_bloq_decomposition(bloq)
     qlt_testing.assert_valid_bloq_decomposition(bloq.adjoint())
+    assert bloq.adjoint().adjoint() == bloq
+
+    cost_adj = get_cost_value(bloq.adjoint(), QECGatesCost())
+    assert cost_adj == get_cost_value(bloq.adjoint().decompose_bloq(), QECGatesCost())
