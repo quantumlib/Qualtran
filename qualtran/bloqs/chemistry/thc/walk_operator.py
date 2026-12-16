@@ -13,6 +13,8 @@
 #  limitations under the License.
 """Function for building a walk operator for the THC hamiltonian."""
 
+from typing import Optional
+
 from numpy.typing import NDArray
 
 from qualtran.bloqs.block_encoding.lcu_block_encoding import SelectBlockEncoding
@@ -26,8 +28,8 @@ def get_walk_operator_for_thc_ham(
     zeta: NDArray,
     num_bits_state_prep: int,
     num_bits_theta: int,
-    kr1: int = 1,
-    kr2: int = 1,
+    kr1: Optional[int] = None,
+    kr2: Optional[int] = None,
 ) -> QubitizationWalkOperator:
     r"""Build a QubitizationWalkOperator for the THC hamiltonian.
 
@@ -38,9 +40,10 @@ def get_walk_operator_for_thc_ham(
         num_bits_state_prep: The number of bits for the state prepared during alias sampling.
         num_bits_theta: Number of bits of precision for the rotations. Called
             $\beth$ in the reference.
-        kr1: block sizes for QROM erasure for outputting rotation angles. See Eq 34.
-        kr2: block sizes for QROM erasure for outputting rotation angles. This
-            is for the second QROM (eq 35)
+        kr1: block sizes for QROM erasure for outputting rotation angles, or None for default.
+            See Eq 34.
+        kr2: block sizes for QROM erasure for outputting rotation angles, or None for default.
+            This is for the second QROM (eq 35)
 
     Returns:
         walk_op: Walk operator for THC hamiltonian.
