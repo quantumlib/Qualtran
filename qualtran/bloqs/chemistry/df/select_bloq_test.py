@@ -14,8 +14,8 @@
 
 from openfermion.resource_estimates.utils import QI, QR
 
-from qualtran.bloqs.basic_gates import Toffoli
 from qualtran.bloqs.chemistry.df.select_bloq import ProgRotGateArray
+from qualtran.resource_counting import get_cost_value, QECGatesCost
 
 
 def test_rotations():
@@ -26,13 +26,11 @@ def test_rotations():
     rot = ProgRotGateArray(
         num_aux=num_aux, num_eig=num_eig, num_spin_orb=num_spin_orb, num_bits_rot=num_bits_rot
     )
-    _, counts = rot.call_graph()
-    toff = counts[Toffoli()]
+    toff = get_cost_value(rot, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
     rot = ProgRotGateArray(
         num_aux=num_aux, num_eig=num_eig, num_spin_orb=num_spin_orb, num_bits_rot=num_bits_rot
     ).adjoint()
-    _, counts = rot.call_graph()
-    toff += counts[Toffoli()]
+    toff += get_cost_value(rot, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
     toff *= 2  # cost is for the two applications of the (rot, rot^) pair
     # the rot gate array includes the offset addition, qrom and cost for applying the rotations.
     # it does not include the swaps and the controlled Z which is included in the openfermion costs.
@@ -58,4 +56,6 @@ def test_rotations():
     # The controlled Z operations in the middle for step 4 (e).
     of_cost = cost4ah + cost4bg + cost4df
     toff -= delta_qr + delta_qi
-    assert toff == of_cost
+    # QROAMClean saves 2 Toffoli per load and 4 per erase; doubled for 2 applications.
+    qroam_diff = 2 * (2 + 4)
+    assert toff == of_cost - qroam_diff

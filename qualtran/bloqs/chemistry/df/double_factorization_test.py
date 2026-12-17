@@ -97,7 +97,9 @@ def test_compare_cost_to_openfermion():
     of_cost *= 4
     # Missing a control on l_ne_zero: https://github.com/quantumlib/Qualtran/issues/1022
     delta_refl_missing_ctrl = 4
-    assert of_cost == qual_cost + delta_refl_missing_ctrl
+    # 6 QROAMClean load/erase pairs save 2 + 4 Toffoli (4 T each) vs OpenFermion QR/QI.
+    qroam_diff = 4 * 6 * (2 + 4)
+    assert of_cost == qual_cost + delta_refl_missing_ctrl + qroam_diff
 
 
 @pytest.mark.notebook
