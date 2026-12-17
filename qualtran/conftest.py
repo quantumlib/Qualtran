@@ -142,6 +142,9 @@ def assert_bloq_example_serializes_for_pytest(bloq_ex: BloqExample):
         'has_duplicates_symb_len',  # cannot serialize HasLength
         'symm_diff_symb',  # round trip fail: sympy assumptions not serialized
         'symm_diff_equal_size_symb',  # round trip fail: sympy assumptions not serialized
+        'prep_inner',  # cannot serialize Shaped
+        'prep_outer',  # cannot serialize Shaped
+        'indexed_data',  # cannot serialize Shaped
     ]:
         pytest.xfail("Skipping serialization test for bloq examples that cannot yet be serialized.")
 

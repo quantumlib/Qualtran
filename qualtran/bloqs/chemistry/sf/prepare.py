@@ -15,13 +15,13 @@
 from functools import cached_property
 from typing import Optional, Tuple, TYPE_CHECKING
 
-from attrs import frozen
+from attrs import evolve, frozen
 
 from qualtran import Bloq, bloq_example, Register, Signature
 from qualtran.bloqs.arithmetic.comparison import LessThanEqual
 from qualtran.bloqs.arithmetic.conversions import ToContiguousIndex
 from qualtran.bloqs.basic_gates import CSwap, Toffoli
-from qualtran.bloqs.chemistry.black_boxes import QROAM, QROAMTwoRegs
+from qualtran.bloqs.data_loading.qroam_clean import QROAMClean
 from qualtran.bloqs.state_preparation.prepare_uniform_superposition import (
     PrepareUniformSuperposition,
 )
@@ -49,6 +49,7 @@ class InnerPrepareSingleFactorization(Bloq):
         kp1: qroam blocking factor for data indexed by the first register. ($l$ in this case)
         kp2: qroam blocking factor for data indexed by the second register. ($p,
             q$ in this case (these are made into a contiguous register.))
+        is_adjoint: Whether this bloq is daggered or not. This affects the QROAM cost.
 
     Registers:
         l: register to store L values for auxiliary index.
@@ -69,6 +70,10 @@ class InnerPrepareSingleFactorization(Bloq):
     num_bits_rot_aa: int = 8
     kp1: int = 1
     kp2: int = 1
+    is_adjoint: bool = False
+
+    def adjoint(self) -> 'Bloq':
+        return evolve(self, is_adjoint=not self.is_adjoint)
 
     def wire_symbol(self, reg: Optional[Register], idx: Tuple[int, ...] = tuple()) -> 'WireSymbol':
         if reg is None:
@@ -90,20 +95,19 @@ class InnerPrepareSingleFactorization(Bloq):
         # size N/2, so N/2 (N/2 + 1)/2. There is an error in the reference
         # equation B13 of Reg[1] (it is correct in Ref[2], and openfermion).
         # 2.c QROAM
-        cost_qroam = (
-            QROAMTwoRegs(
-                self.num_aux + 1,
-                self.num_spin_orb**2 // 8 + self.num_spin_orb // 4,
-                self.kp1,
-                self.kp2,
-                2 * n + self.num_bits_state_prep + 2,
-            ),
-            1,
+        qroam = QROAMClean.build_from_bitsize(
+            (self.num_aux + 1, self.num_spin_orb**2 // 8 + self.num_spin_orb // 4),
+            (2 * n + self.num_bits_state_prep + 2,),
+            log_block_sizes=((self.kp1 - 1).bit_length(), (self.kp2 - 1).bit_length()),
         )
         # inequality test
         cost_ineq = (LessThanEqual(self.num_bits_state_prep, self.num_bits_state_prep), 1)
         cost_swap = (CSwap(2 * n), 1)
-        return dict([cost_up_tri, cost_contg_indx, cost_qroam, cost_ineq, cost_swap])
+        other = [cost_up_tri, cost_contg_indx, cost_ineq, cost_swap]
+        if self.is_adjoint:
+            other = [(b.adjoint(), c) for b, c in other]
+            return dict([*other, (qroam.adjoint().with_log_block_sizes(qroam.log_block_sizes), 1)])
+        return dict([*other, (qroam, 1)])
 
 
 @frozen
@@ -151,7 +155,7 @@ class OuterPrepareSingleFactorization(Bloq):
         num_bits_l = (self.num_aux + 1).bit_length()
         output_size = num_bits_l + self.num_bits_state_prep + 2
         # 1.b
-        cost_qroam = (QROAM(self.num_aux + 1, output_size), 1)
+        cost_qroam = (QROAMClean.build_from_bitsize((self.num_aux + 1,), (output_size,)), 1)
         # 1.c inequality test for alias sampling
         cost_ineq = (LessThanEqual(self.num_bits_state_prep, self.num_bits_state_prep), 1)
         # 1.d swap alt/keep values

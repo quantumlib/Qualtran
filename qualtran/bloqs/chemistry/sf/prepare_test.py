@@ -71,7 +71,9 @@ def test_outerprep_t_counts():
     cost1cd = 2 * (num_bits_state_prep + nb_l + 1)
     of_cost = cost1a_mod + cost1b + cost1cd
     toff -= 1  # TODO: https://github.com/quantumlib/Qualtran/issues/1391
-    assert toff == of_cost
+    # QROAMClean saves 2 Toffoli per load and 4 per erase vs OpenFermion QR/QI.
+    qroam_diff = 2 + 4
+    assert toff == of_cost - qroam_diff
 
 
 def test_inner_prepare_t_counts():
@@ -132,4 +134,6 @@ def test_inner_prepare_t_counts():
     delta_qrom = our_qrom_cost - cost2c
     cost2de = 4 * (num_bits_state_prep + 2 * nN)
     of_cost = cost2a + cost2b + cost2c + cost2de + delta_qrom
-    assert toff == of_cost
+    # QROAMClean saves 2 Toffoli per load and 4 per erase; doubled for 2 applications.
+    qroam_diff = 2 * (2 + 4)
+    assert toff == of_cost - qroam_diff

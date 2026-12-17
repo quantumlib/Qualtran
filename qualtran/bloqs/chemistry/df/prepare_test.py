@@ -15,7 +15,6 @@
 
 from openfermion.resource_estimates.utils import power_two, QI, QR
 
-from qualtran.bloqs.basic_gates import Toffoli
 from qualtran.bloqs.chemistry.df.prepare import (
     _indexed_data,
     _prep_inner,
@@ -49,11 +48,11 @@ def test_outerprep_t_counts():
     outer_prep = OuterPrepareDoubleFactorization(
         num_aux, num_bits_state_prep=num_bits_state_prep, num_bits_rot_aa=num_bits_rot_aa
     )
-    toff = get_cost_value(outer_prep, QECGatesCost()).total_t_and_ccz_count()['n_ccz']
+    toff = get_cost_value(outer_prep, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
     outer_prep = OuterPrepareDoubleFactorization(
         num_aux, num_bits_state_prep=num_bits_state_prep, num_bits_rot_aa=num_bits_rot_aa
     ).adjoint()
-    toff += get_cost_value(outer_prep, QECGatesCost()).total_t_and_ccz_count()['n_ccz']
+    toff += get_cost_value(outer_prep, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
     # The output size for the QROM for the first state preparation in Eq. (C27)
     eta = power_two(num_aux + 1)
     nl = num_aux.bit_length()
@@ -67,7 +66,9 @@ def test_outerprep_t_counts():
     cost1a_mod = get_cost_value(prep, QECGatesCost()).total_t_and_ccz_count()['n_ccz']
     cost1a_mod += get_cost_value(prep.adjoint(), QECGatesCost()).total_t_and_ccz_count()['n_ccz']
     assert cost1a != cost1a_mod
-    assert toff == cost1a_mod + cost1b + cost1cd
+    # QROAMClean saves 2 Toffoli per load and 4 per erase vs OpenFermion QR/QI.
+    qroam_diff = 2 + 4
+    assert toff == cost1a_mod + cost1b + cost1cd - qroam_diff
 
 
 def test_indexed_data_toffoli_counts():
@@ -78,19 +79,19 @@ def test_indexed_data_toffoli_counts():
     in_l_data_l = OutputIndexedData(
         num_aux=num_aux, num_spin_orb=num_spin_orb, num_eig=num_eig, num_bits_rot_aa=num_bits_rot_aa
     )
-    _, counts = in_l_data_l.call_graph()
-    toff = counts[Toffoli()]
+    toff = get_cost_value(in_l_data_l, QECGatesCost()).total_t_count() // 4
     in_l_data_l = OutputIndexedData(
         num_aux=num_aux, num_spin_orb=num_spin_orb, num_eig=num_eig, num_bits_rot_aa=num_bits_rot_aa
     ).adjoint()
-    _, counts = in_l_data_l.call_graph()
-    toff += counts[Toffoli()]
+    toff += get_cost_value(in_l_data_l, QECGatesCost()).total_t_count() // 4
     # captured from cost2 in openfermion df.compute_cost
     nxi = (num_spin_orb // 2 - 1).bit_length()
     nlxi = (num_eig + num_spin_orb // 2 - 1).bit_length()
     bo = nxi + nlxi + num_bits_rot_aa + 1
     of_cost = QR(num_aux + 1, bo)[1] + QI(num_aux + 1)[1]
-    assert toff == of_cost
+    # QROAMClean saves 2 Toffoli per load and 4 per erase vs OpenFermion QR/QI.
+    qroam_diff = 2 + 4
+    assert toff == of_cost - qroam_diff
 
 
 def test_inner_prepare_t_counts():
@@ -106,7 +107,7 @@ def test_inner_prepare_t_counts():
         num_bits_rot_aa=num_bits_rot_aa,
         num_bits_state_prep=num_bits_state_prep,
     )
-    toff = get_cost_value(in_prep, QECGatesCost()).total_t_and_ccz_count()['n_ccz']
+    toff = get_cost_value(in_prep, QECGatesCost()).total_t_count() // 4
     in_prep = InnerPrepareDoubleFactorization(
         num_aux=num_aux,
         num_spin_orb=num_spin_orb,
@@ -114,7 +115,7 @@ def test_inner_prepare_t_counts():
         num_bits_rot_aa=num_bits_rot_aa,
         num_bits_state_prep=num_bits_state_prep,
     ).adjoint()
-    toff += get_cost_value(in_prep, QECGatesCost()).total_t_and_ccz_count()['n_ccz']
+    toff += get_cost_value(in_prep, QECGatesCost()).total_t_count() // 4
     toff *= 2  # cost is for the two applications of the in-prep, in-prep^
     # application of circuit.
     # captured from cost3 in openfermion df.compute_cost
@@ -134,4 +135,6 @@ def test_inner_prepare_t_counts():
     cost3d = 4 * (nxi + num_bits_state_prep)
     cost3 = cost3a + cost3b + cost3c + cost3d
     toff -= delta_qr + delta_qi
-    assert toff == cost3
+    # QROAMClean saves 2 Toffoli per load and 4 per erase; doubled for 2 applications.
+    qroam_diff = 2 * (2 + 4)
+    assert toff == cost3 - qroam_diff
