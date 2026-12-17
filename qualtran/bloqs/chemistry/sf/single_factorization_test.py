@@ -118,7 +118,9 @@ def test_compare_cost_to_openfermion():
     delta_refl_missing_ctrl = 1
     delta_unknown = 1  # TODO: https://github.com/quantumlib/Qualtran/issues/1391
     of_cost += our_qrom_cost - cost2c
-    assert cost_qualtran + delta_refl_missing_ctrl - delta_unknown == of_cost
+    # 3 QROAMClean load/erase pairs (1 outer, 2 inner) save 2 + 4 Toffoli each vs OpenFermion.
+    qroam_diff = 3 * (2 + 4)
+    assert cost_qualtran + delta_refl_missing_ctrl - delta_unknown == of_cost - qroam_diff
 
 
 @pytest.mark.notebook

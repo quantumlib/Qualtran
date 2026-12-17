@@ -20,7 +20,7 @@ from attrs import frozen
 
 from qualtran import Bloq, QAny, QBit, Register, Signature
 from qualtran.bloqs.basic_gates import Toffoli
-from qualtran.bloqs.chemistry.black_boxes import QROAM
+from qualtran.bloqs.data_loading.qroam_clean import QROAMClean
 
 if TYPE_CHECKING:
     from qualtran.resource_counting import BloqCountDictT, SympySymbolAllocator
@@ -78,7 +78,9 @@ class ProgRotGateArray(Bloq):
         cost_c = self.num_spin_orb * (self.num_bits_rot - 2)  # apply rotations
         return {
             Toffoli(): (cost_a + cost_c),
-            QROAM(data_size, self.num_spin_orb * self.num_bits_rot // 2): 1,
+            QROAMClean.build_from_bitsize(
+                (data_size,), (self.num_spin_orb * self.num_bits_rot // 2,)
+            ): 1,
         }
 
     @classmethod

@@ -21,7 +21,7 @@ from attrs import frozen
 from qualtran import Bloq, bloq_example, QUInt, Signature
 from qualtran.bloqs.arithmetic import Add
 from qualtran.bloqs.basic_gates import Toffoli
-from qualtran.bloqs.chemistry.black_boxes import QROAM
+from qualtran.bloqs.data_loading.qroam_clean import QROAMClean
 from qualtran.bloqs.state_preparation.prepare_uniform_superposition import (
     PrepareUniformSuperposition,
 )
@@ -79,7 +79,7 @@ class InnerPrepareDoubleFactorization(Bloq):
         cost_b = (Add(QUInt(num_bits_lxi)), 1)
         # QROAM for alt/keep values
         bp = num_bits_xi + self.num_bits_state_prep + 2  # C31
-        cost_c = (QROAM(self.num_eig + self.num_spin_orb // 2, bp), 1)
+        cost_c = (QROAMClean.build_from_bitsize((self.num_eig + self.num_spin_orb // 2,), (bp,)), 1)
         # inequality tests + CSWAP
         cost_d = self.num_bits_state_prep + num_bits_xi
         cost_a_and_d = (Toffoli(), cost_a + cost_d)
@@ -133,7 +133,7 @@ class OuterPrepareDoubleFactorization(Bloq):
         cost_a = (PrepareUniformSuperposition(self.num_aux + 1), 1)
         # QROAM for alt/keep
         output_size = num_bits_l + self.num_bits_state_prep
-        cost_b = (QROAM(self.num_aux + 1, output_size), 1)
+        cost_b = (QROAMClean.build_from_bitsize((self.num_aux + 1,), (output_size,)), 1)
         # inequality test
         cost_c = self.num_bits_state_prep
         # controlled swaps
@@ -195,7 +195,7 @@ class OutputIndexedData(Bloq):
         num_bits_lxi = (self.num_eig + self.num_spin_orb // 2 - 1).bit_length()
         num_bits_xi = (self.num_spin_orb // 2 - 1).bit_length()
         bo = num_bits_xi + num_bits_lxi + self.num_bits_rot_aa + 1
-        return {QROAM(self.num_aux + 1, bo): 1}
+        return {QROAMClean.build_from_bitsize((self.num_aux + 1,), (bo,)): 1}
 
     @classmethod
     def _pkg_(cls) -> str:
