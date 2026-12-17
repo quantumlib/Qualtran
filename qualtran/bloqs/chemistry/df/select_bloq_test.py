@@ -26,11 +26,11 @@ def test_rotations():
     rot = ProgRotGateArray(
         num_aux=num_aux, num_eig=num_eig, num_spin_orb=num_spin_orb, num_bits_rot=num_bits_rot
     )
-    toff = get_cost_value(rot, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff = get_cost_value(rot, QECGatesCost()).total_t_count() // 4
     rot = ProgRotGateArray(
         num_aux=num_aux, num_eig=num_eig, num_spin_orb=num_spin_orb, num_bits_rot=num_bits_rot
     ).adjoint()
-    toff += get_cost_value(rot, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff += get_cost_value(rot, QECGatesCost()).total_t_count() // 4
     toff *= 2  # cost is for the two applications of the (rot, rot^) pair
     # the rot gate array includes the offset addition, qrom and cost for applying the rotations.
     # it does not include the swaps and the controlled Z which is included in the openfermion costs.

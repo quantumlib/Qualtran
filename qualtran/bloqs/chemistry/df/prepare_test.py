@@ -79,11 +79,11 @@ def test_indexed_data_toffoli_counts():
     in_l_data_l = OutputIndexedData(
         num_aux=num_aux, num_spin_orb=num_spin_orb, num_eig=num_eig, num_bits_rot_aa=num_bits_rot_aa
     )
-    toff = get_cost_value(in_l_data_l, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff = get_cost_value(in_l_data_l, QECGatesCost()).total_t_count() // 4
     in_l_data_l = OutputIndexedData(
         num_aux=num_aux, num_spin_orb=num_spin_orb, num_eig=num_eig, num_bits_rot_aa=num_bits_rot_aa
     ).adjoint()
-    toff += get_cost_value(in_l_data_l, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff += get_cost_value(in_l_data_l, QECGatesCost()).total_t_count() // 4
     # captured from cost2 in openfermion df.compute_cost
     nxi = (num_spin_orb // 2 - 1).bit_length()
     nlxi = (num_eig + num_spin_orb // 2 - 1).bit_length()
@@ -107,7 +107,7 @@ def test_inner_prepare_t_counts():
         num_bits_rot_aa=num_bits_rot_aa,
         num_bits_state_prep=num_bits_state_prep,
     )
-    toff = get_cost_value(in_prep, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff = get_cost_value(in_prep, QECGatesCost()).total_t_count() // 4
     in_prep = InnerPrepareDoubleFactorization(
         num_aux=num_aux,
         num_spin_orb=num_spin_orb,
@@ -115,7 +115,7 @@ def test_inner_prepare_t_counts():
         num_bits_rot_aa=num_bits_rot_aa,
         num_bits_state_prep=num_bits_state_prep,
     ).adjoint()
-    toff += get_cost_value(in_prep, QECGatesCost()).total_t_count(ts_per_rotation=0) // 4
+    toff += get_cost_value(in_prep, QECGatesCost()).total_t_count() // 4
     toff *= 2  # cost is for the two applications of the in-prep, in-prep^
     # application of circuit.
     # captured from cost3 in openfermion df.compute_cost
