@@ -187,8 +187,8 @@ class QROAMCleanAdjoint(QROMBase, GateWithRegisters):  # type: ignore[misc]
 
     def build_call_graph(self, ssa: 'SympySymbolAllocator') -> 'BloqCountDictT':
         block_sizes = prod([2**k for k in self.log_block_sizes])
-        data_size = prod(self.data_shape)
-        n_toffoli = ceil(data_size / block_sizes) + block_sizes - 4 + self.num_controls
+        n_blocks = prod([ceil(n / 2**k) for n, k in zip(self.data_shape, self.log_block_sizes)])
+        n_toffoli = n_blocks + block_sizes - 4 + self.num_controls
         if not is_symbolic(n_toffoli):
             n_toffoli = max(0, n_toffoli)
         return {Toffoli(): n_toffoli}
@@ -278,8 +278,10 @@ class QROAMCleanAdjointWrapper(Bloq):
 
     def build_call_graph(self, ssa: 'SympySymbolAllocator') -> 'BloqCountDictT':
         block_sizes = prod([2**k for k in self.log_block_sizes])
-        data_size = prod(self.qroam_clean.data_shape)
-        n_toffoli = ceil(data_size / block_sizes) + block_sizes - 4 + self.qroam_clean.num_controls
+        n_blocks = prod(
+            [ceil(n / 2**k) for n, k in zip(self.qroam_clean.data_shape, self.log_block_sizes)]
+        )
+        n_toffoli = n_blocks + block_sizes - 4 + self.qroam_clean.num_controls
         if not is_symbolic(n_toffoli):
             n_toffoli = max(0, n_toffoli)
         return {Toffoli(): n_toffoli}
