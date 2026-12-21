@@ -15,6 +15,7 @@
 import cirq
 import numpy as np
 import pytest
+import sympy
 
 import qualtran.testing as qlt_testing
 from qualtran import BloqBuilder, QUInt, Register
@@ -137,6 +138,18 @@ def test_scale_int_by_real():
     cbloq = bb.finalize(a=q0, b=q1, result=q2)
     num_toff = 15 * (2 * 8 - 1) - 8**2
     assert t_complexity(cbloq) == TComplexity(t=4 * num_toff)
+
+    assert t_complexity(ScaleIntByReal(8, 8)) == TComplexity(t=4 * (8 * 15 - 64))
+    r, i = sympy.symbols('r i', positive=True, integer=True)
+    sym_bloq = ScaleIntByReal(r, i)
+    assert t_complexity(sym_bloq) == TComplexity(t=4 * (r * (2 * i - 1) - i**2))
+
+    with pytest.raises(ValueError, match="r_bitsize"):
+        ScaleIntByReal(12, 24)
+    with pytest.raises(ValueError, match="i_bitsize"):
+        ScaleIntByReal(12, 0)
+    with pytest.raises(ValueError, match="r_bitsize"):
+        ScaleIntByReal(0, 1)
 
 
 def test_multiply_two_reals():

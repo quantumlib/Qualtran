@@ -437,6 +437,16 @@ class ScaleIntByReal(Bloq):
     r_bitsize: SymbolicInt
     i_bitsize: SymbolicInt
 
+    def __attrs_post_init__(self):
+        if not is_symbolic(self.r_bitsize) and self.r_bitsize <= 0:
+            raise ValueError(f"r_bitsize must be positive, got {self.r_bitsize}.")
+        if not is_symbolic(self.i_bitsize) and self.i_bitsize <= 0:
+            raise ValueError(f"i_bitsize must be positive, got {self.i_bitsize}.")
+        if not is_symbolic(self.r_bitsize, self.i_bitsize) and self.r_bitsize < self.i_bitsize:
+            raise ValueError(
+                f"r_bitsize ({self.r_bitsize}) must be >= i_bitsize ({self.i_bitsize})."
+            )
+
     @property
     def signature(self):
         return Signature(

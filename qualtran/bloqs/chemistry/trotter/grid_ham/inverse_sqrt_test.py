@@ -56,6 +56,18 @@ def test_newton_raphson_inverse_sqrt_bloq_counts():
     assert bloq.t_complexity() == cost
 
 
+def test_newton_raphson_inverse_sqrt_monotonic_when_x_sq_exceeds_poly():
+    counts = [
+        get_cost_value(
+            NewtonRaphsonApproxInverseSquareRoot(x_sq, 12, 24), QECGatesCost()
+        ).total_toffoli_only()
+        for x_sq in (10, 14, 18, 22, 24)
+    ]
+    assert all(c > 0 for c in counts)
+    assert counts == sorted(counts)
+    assert counts[-1] > counts[0]
+
+
 def test_poly_eval_inverse_sqrt_bloq_counts():
     bloq = PolynmomialEvaluationInverseSquareRoot(7, 8, 12)
     assert get_cost_value(bloq, QECGatesCost()).total_t_count() == 744

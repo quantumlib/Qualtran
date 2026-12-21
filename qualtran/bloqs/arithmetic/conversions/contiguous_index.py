@@ -65,9 +65,9 @@ class ToContiguousIndex(Bloq):
         )
 
     def on_classical_vals(
-        self, mu: 'ClassicalValT', nu: 'ClassicalValT'
+        self, mu: 'ClassicalValT', nu: 'ClassicalValT', s: 'ClassicalValT'
     ) -> Dict[str, 'ClassicalValT']:
-        return {'mu': mu, 'nu': nu, 's': nu * (nu + 1) // 2 + mu}
+        return {'mu': mu, 'nu': nu, 's': s ^ (nu * (nu + 1) // 2 + mu)}
 
     def wire_symbol(self, reg: Optional[Register], idx: Tuple[int, ...] = tuple()) -> WireSymbol:
         if reg is None:
@@ -77,7 +77,7 @@ class ToContiguousIndex(Bloq):
         elif reg.name == 'nu':
             return TextBox(r'ν')
         else:
-            text = r'⊕ν(ν-1)/2+μ'
+            text = r'⊕ν(ν+1)/2+μ'
             return TextBox(text)
 
     def build_call_graph(self, ssa: 'SympySymbolAllocator') -> 'BloqCountDictT':

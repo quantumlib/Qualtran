@@ -16,6 +16,7 @@ from qualtran.bloqs.arithmetic.conversions.contiguous_index import (
     _to_contg_index,
     ToContiguousIndex,
 )
+from qualtran.drawing.musical_score import TextBox
 
 
 def test_to_contigous_index(bloq_autotester):
@@ -31,3 +32,13 @@ def test_to_contiguous_index_t_complexity():
     q0, q1, out = bb.add(ToContiguousIndex(bitsize, 2 * bitsize), mu=q0, nu=q1, s=out)
     cbloq = bb.finalize(mu=q0, nu=q1, s=out)
     assert cbloq.t_complexity().t == 4 * 29
+
+
+def test_to_contiguous_index_classical_sim_and_wire_symbol():
+    bloq = ToContiguousIndex(bitsize=4, s_bitsize=8)
+    assert bloq.call_classically(mu=1, nu=2, s=0) == (1, 2, 4)
+    assert bloq.call_classically(mu=3, nu=5, s=7) == (3, 5, 7 ^ (5 * 6 // 2 + 3))
+    mu, nu, s = bloq.call_classically(mu=2, nu=4, s=9)
+    assert bloq.call_classically(mu=mu, nu=nu, s=s) == (2, 4, 9)
+    s_reg = bloq.signature.get_left('s')
+    assert bloq.wire_symbol(s_reg) == TextBox(r'⊕ν(ν+1)/2+μ')
