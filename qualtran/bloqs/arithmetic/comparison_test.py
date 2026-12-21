@@ -14,6 +14,7 @@
 
 import itertools
 
+import attrs
 import cirq
 import numpy as np
 import pytest
@@ -484,6 +485,23 @@ def test_linear_half_comparison_symbolic_complexity(comp_cls, dtype):
 
     assert cost['n_t'] == 0
     assert cost['n_ccz'] == 0
+
+
+@pytest.mark.parametrize(
+    'comp_cls',
+    [
+        LinearDepthHalfGreaterThan,
+        LinearDepthHalfGreaterThanEqual,
+        LinearDepthHalfLessThan,
+        LinearDepthHalfLessThanEqual,
+    ],
+)
+@pytest.mark.parametrize('uncompute', [True, False])
+def test_linear_half_comparison_attrs_fields_roundtrip(comp_cls, uncompute):
+    bloq = comp_cls(QUInt(3), uncompute=uncompute)
+    kwargs = {f.alias: getattr(bloq, f.name) for f in attrs.fields(comp_cls)}
+    assert comp_cls(**kwargs) == bloq
+    assert attrs.evolve(bloq) == bloq
 
 
 def test_lineardepthhalfgreaterthan_small(bloq_autotester):

@@ -1416,7 +1416,6 @@ class _HalfComparisonBase(Bloq):
 
     Args:
         dtype: dtype of the two integers a and b.
-        _op_symbol: The symbol of the comparison operation.
         uncompute: whether this bloq uncomputes or computes the comparison.
 
     Registers:
@@ -1430,10 +1429,12 @@ class _HalfComparisonBase(Bloq):
     """
 
     dtype: Union[QInt, QUInt, QMontgomeryUInt]
-    _op_symbol: str = attrs.field(
-        default='>', validator=lambda _, __, s: s in ('>', '<', '>=', '<='), repr=False
-    )
     uncompute: bool = False
+
+    @property
+    @abc.abstractmethod
+    def _op_symbol(self) -> str:
+        """The symbol of the comparison operation: one of '>', '<', '>=', '<='."""
 
     @cached_property
     def signature(self) -> Signature:
@@ -1581,7 +1582,9 @@ class LinearDepthHalfGreaterThan(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='>', repr=False, init=False)
+    @property
+    def _op_symbol(self) -> str:
+        return '>'
 
 
 @frozen
@@ -1608,7 +1611,9 @@ class LinearDepthHalfGreaterThanEqual(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='>=', repr=False, init=False)
+    @property
+    def _op_symbol(self) -> str:
+        return '>='
 
 
 @frozen
@@ -1635,7 +1640,9 @@ class LinearDepthHalfLessThan(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='<', repr=False, init=False)
+    @property
+    def _op_symbol(self) -> str:
+        return '<'
 
 
 @frozen
@@ -1662,7 +1669,9 @@ class LinearDepthHalfLessThanEqual(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='<=', repr=False, init=False)
+    @property
+    def _op_symbol(self) -> str:
+        return '<='
 
 
 @bloq_example
