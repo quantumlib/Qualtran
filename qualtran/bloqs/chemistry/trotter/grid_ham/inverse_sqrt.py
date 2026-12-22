@@ -23,6 +23,7 @@ from numpy.typing import NDArray
 from qualtran import Bloq, bloq_example, BloqDocSpec, QAny, QFxp, QInt, Register, Signature
 from qualtran.bloqs.arithmetic import Add, MultiplyTwoReals, ScaleIntByReal, SquareRealNumber
 from qualtran.drawing import Text, WireSymbol
+from qualtran.symbolics import smax
 
 if TYPE_CHECKING:
     from qualtran.resource_counting import BloqCountDictT, SympySymbolAllocator
@@ -182,7 +183,7 @@ class NewtonRaphsonApproxInverseSquareRoot(Bloq):
             SquareRealNumber(self.poly_bitsize): 1,
             # TODO: When decomposing we will potentially need to cast into a larger register.
             # See: https://github.com/quantumlib/Qualtran/issues/655
-            ScaleIntByReal(self.poly_bitsize, self.x_sq_bitsize): 1,
+            ScaleIntByReal(smax(self.poly_bitsize, self.x_sq_bitsize), self.x_sq_bitsize): 1,
             MultiplyTwoReals(self.target_bitsize): 2,
             Add(QInt(self.target_bitsize)): 1,
         }
