@@ -11,6 +11,7 @@
 #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
+from collections import Counter
 from functools import cached_property
 from typing import Iterator
 
@@ -19,11 +20,11 @@ import cirq
 from numpy.typing import NDArray
 from sympy.functions.elementary.exponential import log
 
-from qualtran import bloq_example, BloqDocSpec, GateWithRegisters, QFxp, QUInt, Signature
+from qualtran import Bloq, bloq_example, BloqDocSpec, GateWithRegisters, QFxp, QUInt, Signature
 from qualtran.bloqs.arithmetic.multiplication import PlusEqualProduct
 from qualtran.bloqs.basic_gates import Hadamard
 from qualtran.bloqs.basic_gates.swap import Swap
-from qualtran.resource_counting import BloqCountDictT, MutableBloqCountDictT, SympySymbolAllocator
+from qualtran.resource_counting import BloqCountDictT, SympySymbolAllocator
 from qualtran.symbolics.types import is_symbolic
 
 
@@ -111,15 +112,13 @@ class QFTPhaseGradient(GateWithRegisters):
 
         if self.bitsize == 1:
             return {Hadamard(): 1}
-        ret: 'MutableBloqCountDictT' = {
-            QFTPhaseGradient(self.bitsize // 2): 1,
-            QFTPhaseGradient(self.bitsize - (self.bitsize // 2)): 1,
-            PlusEqualProduct(
-                self.bitsize // 2, self.bitsize - (self.bitsize // 2), self.bitsize
-            ): 1,
-        }
+        half = self.bitsize // 2
+        ret = Counter[Bloq]()
+        ret[QFTPhaseGradient(half, with_reverse=False)] += 1
+        ret[QFTPhaseGradient(self.bitsize - half, with_reverse=False)] += 1
+        ret[PlusEqualProduct(half, self.bitsize - half, self.bitsize)] += 1
         if self.with_reverse:
-            ret[Swap(1)] = self.bitsize // 2
+            ret[Swap(1)] += half
         return ret
 
 

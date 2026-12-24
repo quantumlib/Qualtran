@@ -22,6 +22,7 @@ import sympy
 from qualtran import GateWithRegisters, Signature
 from qualtran.bloqs.qft.qft_phase_gradient import _qft_phase_gradient_small, QFTPhaseGradient
 from qualtran.bloqs.rotations.phase_gradient import PhaseGradientState
+from qualtran.resource_counting import get_cost_value, QECGatesCost
 from qualtran.symbolics.math_funcs import smax
 from qualtran.testing import assert_valid_bloq_decomposition
 
@@ -74,3 +75,27 @@ def test_qft_phase_gradient_t_complexity(n: int):
 
 def test_qft_phase_gradient_small_auto(bloq_autotester):
     bloq_autotester(_qft_phase_gradient_small)
+
+
+@pytest.mark.parametrize('n', [2, 3, 4, 5, 6, 7, 8, 16, 64])
+@pytest.mark.parametrize('with_reverse', [True, False])
+def test_qft_phase_gradient_call_graph_matches_decomposition(n: int, with_reverse: bool):
+    bloq = QFTPhaseGradient(n, with_reverse)
+    call_graph_t = get_cost_value(bloq, QECGatesCost()).total_t_count()
+    decomposed_t = get_cost_value(bloq.decompose_bloq(), QECGatesCost()).total_t_count()
+    assert call_graph_t == decomposed_t
+
+
+@pytest.mark.parametrize('n', [2, 4, 8, 16, 64])
+def test_qft_phase_gradient_t_count_power_of_two(n: int):
+    # T(n) = 2 T(n/2) + 8 (n/2)^2 with T(1) = 0, which solves to 4 n (n - 1).
+    t_count = get_cost_value(QFTPhaseGradient(n), QECGatesCost()).total_t_count()
+    assert t_count == 4 * n * (n - 1)
+
+
+def test_qft_phase_gradient_counts_both_sub_qfts():
+    # Both halves of an even split are the same bloq and must be counted twice,
+    # without the internal swaps that the decomposition does not apply.
+    counts = QFTPhaseGradient(4).bloq_counts()
+    assert counts[QFTPhaseGradient(2, with_reverse=False)] == 2
+    assert QFTPhaseGradient(2) not in counts
