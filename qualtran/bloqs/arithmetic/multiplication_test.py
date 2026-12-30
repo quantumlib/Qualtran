@@ -15,6 +15,7 @@
 import cirq
 import numpy as np
 import pytest
+import sympy
 
 import qualtran.testing as qlt_testing
 from qualtran import BloqBuilder, QUInt, Register
@@ -39,7 +40,7 @@ from qualtran.bloqs.arithmetic.subtraction import Subtract
 from qualtran.bloqs.basic_gates import CNOT, IntState, Toffoli, XGate
 from qualtran.bloqs.mcmt import MultiControlX
 from qualtran.cirq_interop.t_complexity_protocol import t_complexity, TComplexity
-from qualtran.symbolics import HasLength
+from qualtran.symbolics import HasLength, smax
 from qualtran.testing import execute_notebook
 
 
@@ -127,6 +128,15 @@ def test_product():
         for b in range(8):
             assert bloq.call_classically(a=a, b=b) == (a, b, a * b)
             assert cbloq.call_classically(a=a, b=b) == (a, b, a * b)
+
+
+def test_product_symbolic():
+    n, m = sympy.symbols('n m', positive=True, integer=True)
+    for a_bitsize, b_bitsize in ((n, m), (n, 4), (4, n), (n, n)):
+        bloq = Product(a_bitsize, b_bitsize)
+        max_bitsize = smax(a_bitsize, b_bitsize)
+        assert bloq.signature.get_right('result').bitsize == 2 * max_bitsize
+        assert bloq.call_graph()[1] == {Toffoli(): 2 * a_bitsize * b_bitsize - max_bitsize}
 
 
 def test_scale_int_by_real():
