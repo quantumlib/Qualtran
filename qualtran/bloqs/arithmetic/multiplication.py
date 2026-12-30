@@ -364,7 +364,9 @@ class Product(Bloq):
             [
                 Register("a", QUInt(self.a_bitsize)),
                 Register("b", QUInt(self.b_bitsize)),
-                Register("result", QUInt(2 * max(self.a_bitsize, self.b_bitsize)), side=Side.RIGHT),
+                Register(
+                    "result", QUInt(2 * smax(self.a_bitsize, self.b_bitsize)), side=Side.RIGHT
+                ),
             ]
         )
 
@@ -395,7 +397,7 @@ class Product(Bloq):
         # TODO Determine precise clifford count and/or ignore.
         # See: https://github.com/quantumlib/Qualtran/issues/219
         # See: https://github.com/quantumlib/Qualtran/issues/217
-        num_toff = 2 * self.a_bitsize * self.b_bitsize - max(self.a_bitsize, self.b_bitsize)
+        num_toff = 2 * self.a_bitsize * self.b_bitsize - smax(self.a_bitsize, self.b_bitsize)
         return {Toffoli(): num_toff}
 
 
